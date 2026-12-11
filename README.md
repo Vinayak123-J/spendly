@@ -8,9 +8,9 @@ Spendly is a personal expense tracker for Indian rupees, built with React, Vite,
 2. From the `spendly` folder, run `npm run install:all`.
 3. Copy `backend/.env.example` to `backend/.env`. Set `JWT_SECRET` to a long random value. You can generate one with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`. The default database URI is `mongodb://127.0.0.1:27017/spendly`.
 4. Optionally run `npm run seed`. The demo account is **demo@spendly.app** with password **demo1234**. Seeding refreshes the demo account’s expenses and budgets for the current month and the previous two months.
-5. Run `npm run dev` and open [Spendly](http://localhost:5173). Vite proxies API requests to port 5000.
+5. Run `npm run dev` and open [Spendly](http://127.0.0.1:5190). Vite proxies API requests to the backend PORT configured in backend/.env (5000 by default). This Desktop setup uses port 5107.
 
-Run `npm run build` followed by `npm start` to serve the built website and API together on [port 5000](http://localhost:5000).
+Run `npm run build` followed by `npm start` to serve the built website and API together on the configured backend port. The Desktop setup serves it at http://localhost:5107.
 
 ## How it works
 
