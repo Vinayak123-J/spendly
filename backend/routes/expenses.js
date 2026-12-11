@@ -44,7 +44,7 @@ router.put('/:id', async (req, res, next) => {
     const expense = await Expense.findOneAndUpdate(
       { _id: req.params.id, user: req.userId },
       pickFields(req.body),
-      { new: true, runValidators: true, lean: true }
+      { returnDocument: 'after', runValidators: true, lean: true }
     );
     if (!expense) return res.status(404).json({ message: 'Expense not found' });
     res.json(withDateString(expense));

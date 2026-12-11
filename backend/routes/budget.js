@@ -30,7 +30,7 @@ router.put('/:month', async (req, res, next) => {
     const budget = await Budget.findOneAndUpdate(
       { user: req.userId, month },
       { amount },
-      { new: true, upsert: true, runValidators: true }
+      { returnDocument: 'after', upsert: true, runValidators: true }
     );
     res.json({ month, amount: budget.amount });
   } catch (err) {
