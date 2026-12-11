@@ -6,23 +6,38 @@ const morgan = require('morgan');
 const path = require('path');
 const fs = require('fs');
 
-const PORT = process.env.PORT || 5000;
-const MONGO_URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/spendly';
+const production = process.env.NODE_ENV === 'production';
+const PORT = Number(process.env.PORT || 5000);
+const MONGO_URI = process.env.MONGO_URI?.trim();
+const FRONTEND_URL = process.env.FRONTEND_URL?.trim();
 
-if (!process.env.JWT_SECRET) {
-  console.error('Set JWT_SECRET in backend/.env before starting Spendly.');
+const missing = ['JWT_SECRET', ...(production ? ['MONGO_URI', 'PORT'] : [])]
+  .filter((key) => !process.env[key]?.trim());
+if (missing.length) {
+  console.error('Missing required environment variables: ' + missing.join(', '));
   process.exit(1);
 }
-
+if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
+  console.error('PORT must be an integer from 1 to 65535.');
+  process.exit(1);
+}
 const app = express();
-app.use(cors());
+if (FRONTEND_URL) {
+  app.use(cors({ origin: FRONTEND_URL }));
+} else if (!production) {
+  app.use(cors());
+}
 app.use(express.json({ limit: '100kb' }));
 app.use(morgan('dev'));
 
 // ---- API routes ----
-app.get('/api/health', (req, res) =>
-  res.json({ status: 'ok', db: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected' })
-);
+app.get('/api/health', (req, res) => {
+  const connected = mongoose.connection.readyState === 1;
+  res.status(connected ? 200 : 503).json({
+    status: connected ? 'ok' : 'unavailable',
+    db: connected ? 'connected' : 'disconnected',
+  });
+});
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/expenses', require('./routes/expenses'));
 app.use('/api/budget', require('./routes/budget'));
@@ -39,6 +54,8 @@ if (fs.existsSync(dist)) {
 // ---- Error handler ----
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
+  if (err.type === 'entity.parse.failed') return res.status(400).json({ message: 'Invalid JSON' });
+  if (err.type === 'entity.too.large') return res.status(413).json({ message: 'Request body is too large' });
   if (err.name === 'ValidationError') {
     const message = Object.values(err.errors).map((e) => e.message).join(', ');
     return res.status(400).json({ message });
@@ -50,13 +67,17 @@ app.use((err, req, res, next) => {
 });
 
 mongoose
-  .connect(MONGO_URI, { serverSelectionTimeoutMS: 5000 })
+  .connect(MONGO_URI || 'mongodb://127.0.0.1:27017/spendly', { serverSelectionTimeoutMS: 10000 })
   .then(() => {
-    console.log('✅ Connected to MongoDB');
-    app.listen(PORT, () => console.log(`🚀 API running on http://localhost:${PORT}`));
+    console.log('Connected to MongoDB');
+    const host = production ? '0.0.0.0' : '127.0.0.1';
+    app.listen(PORT, host, () => console.log(`Spendly listening on ${host}:${PORT}`))
+      .on('error', (err) => {
+        console.error('Could not start the HTTP server:', err.code || err.name);
+        process.exit(1);
+      });
   })
   .catch((err) => {
-    console.error('❌ Could not connect to MongoDB:', err.message);
-    console.error('   Is MongoDB running? Check MONGO_URI in backend/.env');
+    console.error('Could not connect to MongoDB (' + err.name + '). Check MONGO_URI and database network access.');
     process.exit(1);
   });
