@@ -50,6 +50,10 @@ Create a Node Web Service from the Git repository. Set the root directory to the
 | Start command | `npm start` |
 | Health check path | `/api/health` |
 
-Set MONGO_URI to your MongoDB Atlas connection string for the spendly database and JWT_SECRET to a long random secret in the Render dashboard. Render supplies PORT. Add the service's outbound IP ranges to the Atlas project IP access list.
+Use branch `main`, leave Root Directory blank, and use Node 24.21.0 (pinned in `.node-version`). The Web Service serves both the React app and API, so there is no Static Site, publish-directory setting, or separate SPA rewrite to configure.
 
-Express serves the built frontend and the API from the same service. After deployment, check /api/health for a connected database. Use sign-up to create your account. The demo seed is intended for a development database.
+Set `NODE_ENV=production`, `MONGO_URI` to the Atlas connection string for the `spendly` database, and `JWT_SECRET` to a long random value generated in Render. Render supplies `PORT`. Add the service's outbound IP ranges to the Atlas project's IP Access List and use an Atlas database user with read/write access to `spendly`.
+
+Leave `VITE_API_URL` and `FRONTEND_URL` unset for this same-origin deployment. If you intentionally split the frontend and API, set `VITE_API_URL` at frontend build time to the backend URL ending in `/api` and set `FRONTEND_URL` in the backend to the frontend origin without a trailing slash.
+
+After deploying, check `/api/health` for HTTP 200 and `"db":"connected"`. The endpoint returns HTTP 503 when the database is disconnected. The demo seed is intended for local development.
